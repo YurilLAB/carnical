@@ -2,6 +2,7 @@ package formats
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -198,6 +199,25 @@ func TestYAMLBillionLaughsIsRefusedWithoutExpanding(t *testing.T) {
 		if v.Block {
 			t.Fatalf("refused: %s", v.Message)
 		}
+	}
+}
+
+// The scanner of the YAML library reuses its buffers, which kept documents alive after their request had been answered.
+func TestYAMLMemoryIsReleased(t *testing.T) {
+	in := New(Policy{AllowedTypes: append(defaultAllowedTypes(), yamlType)})
+	live := func() uint64 {
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		return m.HeapAlloc
+	}
+	before := live()
+	for i := range 300 {
+		// Falling sizes leave the end of every earlier document in the buffer.
+		fuzzNoPanic(t, in, row{ct: yamlType, body: strings.Repeat("[", 32000-10*i)})
+	}
+	if after := live(); after > before+64<<20 {
+		t.Fatalf("300 refused bodies left %d MiB in use", (after-before)>>20)
 	}
 }
 

@@ -1,19 +1,21 @@
 package formats
 
 import (
+	"io"
+
 	"github.com/goccy/go-yaml/ast"
-	"github.com/goccy/go-yaml/lexer"
 	"github.com/goccy/go-yaml/parser"
+	"github.com/goccy/go-yaml/scanner"
 	"github.com/goccy/go-yaml/token"
 )
 
 // YAML is refused unless the policy lists its media types, because a YAML document is a program for the loader of the application
 // that reads it: tags (!!python/object, !ruby/object, !<tag:yaml.org,2002:java.util.PriorityQueue>) construct arbitrary objects, and
-// anchors and aliases expand a few lines into billions of nodes. When it is allowed, this reads it with the goccy/go-yaml lexer and
+// anchors and aliases expand a few lines into billions of nodes. When it is allowed, this reads it with the goccy/go-yaml scanner and
 // parser, which build a tree and never construct objects or expand aliases, and refuses any tag, more anchors or aliases than a
 // request needs, deep or large documents and more than one document.
 //
-// Everything the library is given is bounded first: the body size cap, and a pass over the lexer's tokens that counts nesting, tags,
+// Everything the library is given is bounded first: the body size cap, and a pass over the scanner's tokens that counts nesting, tags,
 // anchors and aliases before the parser builds anything.
 
 // checkYAML checks a YAML body. It returns false when the caller should stop.
@@ -45,14 +47,29 @@ func (in *Inspector) checkYAML(f *finder, ci ctInfo, body []byte) bool {
 }
 
 func (in *Inspector) yamlTree(f *finder, src string, lim *YAMLLimits) (ok bool) {
+	var tokens token.Tokens
 	defer func() {
+		// The scanner reuses its buffers, which still point to tokens of this document. Every token links to its neighbours,
+		// so a single one would keep the whole document in memory: take them apart.
+		for _, tk := range tokens {
+			tk.Prev, tk.Next = nil, nil
+		}
 		// The library is not written for hostile input. If it panics the document is not one it can read, which is a refusal.
 		if p := recover(); p != nil {
 			f.hit(rYAMLSyntax, -1, dParserFailed)
 			ok = false
 		}
 	}()
-	tokens := lexer.Tokenize(src)
+	// This is lexer.Tokenize, with the tokens in reach of the clean-up above when the scanner panics.
+	var s scanner.Scanner
+	s.Init(src)
+	for {
+		part, err := s.Scan()
+		if err == io.EOF {
+			break
+		}
+		tokens.Add(part...)
+	}
 	if len(tokens) > lim.MaxNodes*4 {
 		f.hitLimit(rYAMLLimit, dTooManyValues, lim.MaxNodes, -1)
 		return false
@@ -63,7 +80,7 @@ func (in *Inspector) yamlTree(f *finder, src string, lim *YAMLLimits) (ok bool) 
 	// documents counts the documents in the stream from the tokens, because the parser merges empty ones: an explicit start marker
 	// always begins one, and so does content that follows the end of one or comes before any marker.
 	documents, inDocument := 0, false
-	directiveLine := -1 // the line of a directive: the lexer gives its name and arguments as separate tokens
+	directiveLine := -1 // the line of a directive: the scanner gives its name and arguments as separate tokens
 	for _, tk := range tokens {
 		off := -1
 		if tk.Position != nil {
