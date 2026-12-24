@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
@@ -321,12 +322,41 @@ func WritePack(w io.Writer, p Pack) error {
 	if err := preparePack(&p); err != nil {
 		return err
 	}
-	b, err := yaml.MarshalWithOptions(p, yaml.IndentSequence(true))
+	b, err := encodeYAMLPack(p)
 	if err != nil {
 		return fmt.Errorf("writing the pack: %w", err)
 	}
+	// The hash covers every signature, so reading the pack back proves that nothing was lost before the file is replaced.
+	if _, err := ReadPack(bytes.NewReader(b)); err != nil {
+		return fmt.Errorf("writing the pack: it would not read back: %w", err)
+	}
 	_, err = w.Write(b)
 	return err
+}
+
+func encodeYAMLPack(p Pack) ([]byte, error) {
+	node, err := yaml.ValueToNode(p, yaml.IndentSequence(true))
+	if err != nil {
+		return nil, err
+	}
+	ast.Walk(quoteUnsafeStrings{}, node)
+	return append([]byte(node.String()), '\n'), nil
+}
+
+// quoteUnsafeStrings double-quotes the strings that YAML's plain and block styles cannot carry. A tab or a carriage return
+// there is dropped or read as a line break, a value of white space alone reads back as an empty one, and a block that starts
+// with white space loses its indentation.
+type quoteUnsafeStrings struct{}
+
+func (v quoteUnsafeStrings) Visit(n ast.Node) ast.Visitor {
+	if s, ok := n.(*ast.StringNode); ok && s.Token.Type != token.DoubleQuoteType {
+		control := func(r rune) bool { return r != '\n' && unicode.IsControl(r) }
+		text := strings.TrimLeftFunc(s.Value, unicode.IsSpace)
+		if strings.ContainsFunc(s.Value, control) || (text != s.Value && (text == "" || strings.Contains(s.Value, "\n"))) {
+			s.Token.Type = token.DoubleQuoteType
+		}
+	}
+	return v
 }
 
 // WritePackJSON is WritePack in JSON, one signature per line group for readable diffs.

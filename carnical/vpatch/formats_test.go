@@ -4,7 +4,9 @@ package vpatch
 
 import (
 	"bytes"
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +145,38 @@ func TestPackRoundTrip(t *testing.T) {
 				t.Fatal("the hash is not the content hash")
 			}
 		})
+	}
+}
+
+// Every short pattern over the characters YAML treats specially must survive a YAML pack, as issues 28 and 29 showed.
+func TestYAMLPackKeepsEveryPattern(t *testing.T) {
+	alphabet := []string{"a", " ", "\n", "\r", "\t", ":", "#", "-", "'", "\"", "\\", "|", "\x00", "\x7f", "\u0085", "\u2028", "\ufeff"}
+	patterns := slices.Clone(alphabet)
+	for from := 0; from < len(alphabet)*(len(alphabet)+1); from++ {
+		for _, c := range alphabet {
+			patterns = append(patterns, patterns[from]+c)
+		}
+	}
+	p := samplePack()
+	base := p.Signatures[1]
+	p.Signatures = nil
+	for i, pattern := range patterns {
+		s := base
+		s.ID, s.Condition.Pattern = fmt.Sprintf("P-%d", i), pattern
+		p.Signatures = append(p.Signatures, s)
+	}
+	var b bytes.Buffer
+	if err := WritePack(&b, p); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadPack(&b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, pattern := range patterns {
+		if read := got.Signatures[i].Condition.Pattern; read != pattern {
+			t.Errorf("%q read back as %q", pattern, read)
+		}
 	}
 }
 

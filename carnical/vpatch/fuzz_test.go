@@ -42,6 +42,15 @@ func FuzzReadPack(f *testing.F) {
 	f.Add(j.String())
 	f.Add("format: carnical-vpatch-1\nsignatures: []\n")
 	f.Add("a: &x [*x]\n")
+	for _, pattern := range []string{"\t", "\r", "a\tb", "a\n\rb"} {
+		p := samplePack()
+		p.Signatures[0].Condition = Condition{Targets: p.Signatures[0].Condition.Targets, Operator: "rx", Pattern: pattern}
+		var b bytes.Buffer
+		if err := WritePackJSON(&b, p); err != nil {
+			f.Fatal(err)
+		}
+		f.Add(b.String())
+	}
 	f.Fuzz(func(t *testing.T, in string) {
 		p, err := ReadPack(strings.NewReader(in))
 		if err != nil {
