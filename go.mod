@@ -1,6 +1,6 @@
 module github.com/corazawaf/coraza/v3
 
-go 1.26.11
+go 1.26.12
 
 // Testing dependencies:
 // - go-mockdns
@@ -27,8 +27,8 @@ require (
 	github.com/petar-dambovaliev/aho-corasick v0.0.0-20250424160509-463d218d4745
 	github.com/tidwall/gjson v1.20.0
 	github.com/valllabh/ocsf-schema-golang v1.0.3
-	golang.org/x/net v0.62.0
-	golang.org/x/sync v0.24.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sync v0.25.0
 	rsc.io/binaryregexp v0.2.0
 )
 
@@ -44,10 +44,10 @@ require (
 	github.com/stretchr/testify v1.11.1 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.1 // indirect
-	golang.org/x/mod v0.41.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
-	golang.org/x/tools v0.51.0 // indirect
+	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.53.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 )
 

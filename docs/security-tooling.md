@@ -88,7 +88,7 @@ rather than an exception.
 
 ## Local commands
 
-From the repository root, with Python 3.12+ and Go 1.26.11:
+From the repository root, with Python 3.12+ and Go 1.26.12:
 
 ```shell
 python .github/security/install.py gosec
@@ -195,9 +195,9 @@ handoff and cleanup tests, and the upstream failure classification/redaction reg
 
 ## Core fuzz coverage — 25 November 2026
 
-The fuzz workflow uses Go 1.27.4, which includes the upstream coordinator correction for
+The fuzz workflow uses Go 1.27.5, which includes the upstream coordinator correction for
 [Go issue 75804](https://github.com/golang/go/issues/75804). Production builds, static checks,
-runtime regressions and TinyGo validation remain on Go 1.26.11.
+runtime regressions and TinyGo validation remain on Go 1.26.12.
 
 The core fuzz lane includes JSON iterator parity and both regexp prefilter property targets.
 The security regression job compares actual Mage invocations with compiler-discovered internal

@@ -1,14 +1,15 @@
 # Build from the repository root. The official builder index supports amd64 and arm64.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0 AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS build
 ARG TARGETOS
 ARG TARGETARCH
+ARG CARNICAL_VERSION=
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY carnical/go.mod carnical/go.sum ./carnical/
 RUN GOWORK=off go -C carnical mod download
 COPY . .
 RUN test "$TARGETOS" = linux && CGO_ENABLED=0 GOWORK=off GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go -C carnical build -mod=readonly -trimpath -buildvcs=false -o /out/carnical ./cmd/carnical
+    go -C carnical build -mod=readonly -trimpath -buildvcs=false -ldflags "-X main.version=$CARNICAL_VERSION" -o /out/carnical ./cmd/carnical
 RUN mkdir -p /out/uploads && chown 65532:65532 /out/uploads && chmod 0700 /out/uploads
 
 FROM scratch
