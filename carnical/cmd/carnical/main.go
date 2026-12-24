@@ -151,7 +151,7 @@ func runFlags(usage, logs io.Writer, args []string, private map[string]string) e
 	details := flags.Bool("log-details", false, "log client address, URI, matched data and macro-expanded messages (may contain credentials)")
 	certFile := flags.String("tls-cert", "", "TLS certificate file")
 	keyFile := flags.String("tls-key", "", "TLS key file (not accessible to everyone or writable by its group, as 0600 or 0640)")
-	showVersion := flags.Bool("version", false, "print the CRS version that is embedded and exit")
+	showVersion := flags.Bool("version", false, "print the versions of Carnical, Go and the embedded CRS, and exit")
 	siteFlag := declareSiteFlags(flags)
 	alertFlag := declareAlertFlags(flags)
 	endpointFlag := declareEndpointFlags(flags)
@@ -166,12 +166,7 @@ func runFlags(usage, logs io.Writer, args []string, private map[string]string) e
 		if *probe != "" || *check || *checkOrigin || *checkOriginHTTP {
 			return errors.New("-version cannot be combined with probes or deployment checks")
 		}
-		info, err := crs.Info()
-		if err != nil {
-			return err
-		}
-		fmt.Printf("OWASP CRS %s (archive sha256 %s, signed by %s)\n", info.Version, info.ArchiveSHA256, info.SignerFingerprint)
-		return nil
+		return writeVersion(os.Stdout)
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected positional arguments; use named flags")

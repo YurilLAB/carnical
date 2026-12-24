@@ -112,7 +112,7 @@ Commands:
   carnical check [FILE]   check the saved settings and the connection to your site
   carnical start [FILE]   start the WAF with the saved settings
   carnical help [TOPIC]   this help; topics: setup, profiles, security, bots, flags
-  carnical version        show the version of the rules
+  carnical version        show the versions of Carnical and its rules
 
 Setup saves the site where check and start find it, so neither needs a file.
 Flags after check or start change a setting for that run only:
